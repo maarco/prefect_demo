@@ -1,0 +1,43 @@
+# Dockerfile for Prefect Worker with Informatica Cloud integration
+FROM python:3.11-slim
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1
+ENV PREFECT_HOME=/opt/prefect
+ENV PYTHONPATH=/opt/prefect
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    gcc \
+    g++ \
+    unixodbc-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create prefect user and directories
+RUN useradd --create-home --shell /bin/bash prefect
+RUN mkdir -p /opt/prefect/flows /opt/prefect/utils /opt/prefect/logs /opt/prefect/data
+RUN chown -R prefect:prefect /opt/prefect
+
+# Set working directory
+WORKDIR /opt/prefect
+
+# Copy requirements and install Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
+COPY --chown=prefect:prefect flows/ ./flows/
+COPY --chown=prefect:prefect utils/ ./utils/
+COPY --chown=prefect:prefect prefect.yaml .
+
+# Switch to prefect user
+USER prefect
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD prefect version || exit 1
+
+# Default command
+CMD ["prefect", "worker", "start", "--pool", "default-process-pool", "--name", "docker-worker"]

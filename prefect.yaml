@@ -1,0 +1,78 @@
+# Prefect project configuration
+name: informatica-prefect-demo
+description: "Prefect demonstration project showcasing integration with Informatica Intelligent Cloud Services (IICS)"
+
+# Pull configuration
+pull:
+  - prefect.deployments.steps.git_clone_project:
+      repository: "."
+
+# Build configuration  
+build:
+  - prefect.deployments.steps.run_shell_script:
+      script: pip install -r requirements.txt
+
+# Default deployment configuration
+deployments:
+  - name: informatica-demo-flow
+    description: "Demo flow for Informatica Cloud integration"
+    entrypoint: flows/informatica_demo_flow.py:informatica_demo_flow
+    schedules:
+      - cron: "0 8 * * *"
+        timezone: "America/New_York" 
+        active: true
+    work_pool:
+      name: "default-process-pool"
+    parameters:
+      job_id: "your-job-id-here"
+    tags:
+      - "informatica"
+      - "demo"
+
+  - name: informatica-etl-pipeline
+    description: "Complex ETL pipeline orchestrating multiple Informatica Cloud jobs"
+    entrypoint: flows/informatica_complex_pipeline.py:informatica_etl_pipeline
+    schedules:
+      - cron: "0 2 * * *"
+        timezone: "America/New_York"
+        active: true
+    work_pool:
+      name: "default-process-pool"
+    parameters:
+      extract_job_id: "extract-job-id-here"
+      transform_job_id: "transform-job-id-here" 
+      load_job_id: "load-job-id-here"
+    tags:
+      - "informatica"
+      - "etl"
+      - "pipeline"
+
+  - name: informatica-lineage-demo
+    description: "Advanced lineage tracking integration with Informatica"
+    entrypoint: flows/informatica_lineage_flow.py:informatica_lineage_flow
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "America/New_York"
+        active: false
+    work_pool:
+      name: "default-process-pool"
+    parameters:
+      job_id: "lineage-job-id-here"
+      enable_lineage_tracking: true
+    tags:
+      - "informatica"
+      - "lineage"
+      - "advanced"
+
+# Work pools configuration
+work_pools:
+  - name: "default-process-pool"
+    type: "process"
+    description: "Default process work pool for local execution"
+
+# Global settings
+concurrency_limits:
+  - tag: "informatica"
+    concurrency_limit: 3
+  - tag: "iics-monitoring" 
+    concurrency_limit: 10
